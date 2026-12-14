@@ -1,0 +1,5 @@
+CREATE TABLE IF NOT EXISTS tareas (
+    id SERIAL PRIMARY KEY,
+    titulo TEXT NOT NULL,
+    completada BOOLEAN NOT NULL DEFAULT FALSE
+);
