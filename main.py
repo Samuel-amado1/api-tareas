@@ -35,7 +35,7 @@ def obtener_tarea_por_id(tarea_id: int):
 			cursor.execute("SELECT * FROM TAREAS WHERE id = %s",(tarea_id,))
 			tarea = cursor.fetchone()
 			if tarea is None:
-				raise HTTPException(status_code = 404, detail = "Materia no encontrada")
+				raise HTTPException(status_code = 404, detail = "Tarea no encontrada")
 			return tarea
 
 	finally:
@@ -55,3 +55,18 @@ def crear_tarea(tarea: Tarea):
 
     finally:
         connection.close()
+
+@app.delete("/tareas/{id_a_borrar}")
+def borrar_tarea(id_a_borrar: int):
+	connection = get_connection()
+	try:
+		with connection.cursor() as cursor:
+			cursor.execute("DELETE FROM tareas WHERE id = %s RETURNING id", (id_a_borrar,))
+			eliminada = cursor.fetchone()
+			if eliminada is None:
+				raise HTTPException(status_code = 404, detail = "no se encontro tarea a borrar")
+			connection.commit()
+			return eliminada
+			
+	finally:
+		connection.close()
