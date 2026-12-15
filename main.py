@@ -1,25 +1,43 @@
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI
 from pydantic import BaseModel
+from db import get_connection
 
 app = FastAPI()
 
-class TareaNueva(BaseModel):
-	titulo: str
-	completada: bool = False
+class Tarea(BaseModel):
+	titulo:str
 
-tareas = []
+
+@app.get("/")
+def inicio():
+    return {"mensaje": "API funcionando"}
+
 
 @app.get("/tareas")
-def listar_tareas():
-	return tareas
+def obtener_tareas():
+    connection = get_connection()
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT * FROM tareas;")
+            tareas = cursor.fetchall()
+
+        return tareas
+
+    finally:
+        connection.close()
 
 @app.post("/tareas")
-def crear_tarea(tarea: TareaNueva):
-	tareas.append(tarea)
-	return tarea
+def crear_tarea(tarea: Tarea):
+    connection = get_connection()
 
-@app.get("/tareas/{indice}")
-def obtener_tarea(indice: int):
-	if indice >= len(tareas):
-		raise HTTPException(status_code = 404, detail="Materia no encontrada")
-	return tareas[indice]
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("INSERT INTO tareas(titulo) VALUES(%s) RETURNING *;",(tarea.titulo,))
+            nueva_tarea = cursor.fetchone()
+
+        connection.commit()
+        return nueva_tarea
+
+    finally:
+        connection.close()
