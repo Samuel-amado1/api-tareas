@@ -1,4 +1,4 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel
 from db import get_connection
 
@@ -26,6 +26,20 @@ def obtener_tareas():
 
     finally:
         connection.close()
+
+@app.get("/tareas/{tarea_id}")
+def obtener_tarea_por_id(tarea_id: int):
+	connection = get_connection()
+	try:
+		with connection.cursor() as cursor:
+			cursor.execute("SELECT * FROM TAREAS WHERE id = %s",(tarea_id,))
+			tarea = cursor.fetchone()
+			if tarea is None:
+				raise HTTPException(status_code = 404, detail = "Materia no encontrada")
+			return tarea
+
+	finally:
+		connection.close()
 
 @app.post("/tareas")
 def crear_tarea(tarea: Tarea):
