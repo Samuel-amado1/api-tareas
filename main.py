@@ -7,6 +7,9 @@ app = FastAPI()
 class Tarea(BaseModel):
 	titulo:str
 
+class TareaActualizar(BaseModel):
+	titulo: str | None = None
+	completada: bool | None = None
 
 @app.get("/")
 def inicio():
@@ -68,5 +71,21 @@ def borrar_tarea(id_a_borrar: int):
 			connection.commit()
 			return eliminada
 			
+	finally:
+		connection.close()
+
+@app.patch("/tareas/{id_a_actualizar}")
+def actualizar_tarea(id_a_actualizar: int, tarea: TareaActualizar):
+	connection = get_connection()
+	
+	try:
+		with connection.cursor() as cursor:
+			cursor.execute("UPDATE tareas SET titulo = COALESCE(%s, titulo), completada = COALESCE(%s, completada) WHERE id = %s RETURNING *",(tarea.titulo, tarea.completada, id_a_actualizar))
+			actualizada = cursor.fetchone()
+			if actualizada is None:
+				raise HTTPException(status_code = 404, detail = "No se encontro tarea a actualizar")
+			connection.commit()
+			return actualizada
+
 	finally:
 		connection.close()
